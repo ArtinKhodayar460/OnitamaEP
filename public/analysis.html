@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onitama Engine — Analiz Tahtası</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bgShader"></canvas>
+
+<div class="wrap" id="app">
+
+  <header>
+    <div class="kanji">鬼 玉</div>
+    <h1>Onitama <span>Engine</span></h1>
+    <p>Serbest analiz tahtası — her iki tarafı da siz oynatın, motor pozisyonu değerlendirsin.</p>
+    <a class="link-btn" href="index.html" style="display:inline-block;margin-top:6px;">← Oyuna dön</a>
+  </header>
+
+  <div class="status panel">
+    <div>
+      <span class="status-msg" id="statusMsg"></span>
+    </div>
+    <div class="controls">
+      <label style="font-family:system-ui,sans-serif;font-size:13px;color:var(--cream-dim);">
+        Derinlik
+        <select id="depthSelect" title="Motor arama derinliği">
+          <option value="2">2 (hızlı)</option>
+          <option value="3">3</option>
+          <option value="4" selected>4 (önerilen)</option>
+          <option value="5">5</option>
+          <option value="6">6 (yavaş olabilir)</option>
+        </select>
+      </label>
+      <button id="undoBtn">Geri Al</button>
+      <button id="flipBtn">Tahtayı Çevir</button>
+      <button id="savedGamesBtn">📁 Kayıtlı Oyunlar</button>
+      <button id="setupBtn">🛠️ Pozisyon Kur</button>
+      <button class="primary" id="resetBtn">Yeni Pozisyon</button>
+    </div>
+  </div>
+  <div class="turn-detail" id="turnDetail"></div>
+  <div class="replay-bar" id="replayBar" style="display:none;">
+    <button id="replayFirstBtn" title="Başa git">⏮</button>
+    <button id="replayPrevBtn" title="Önceki hamle">◀</button>
+    <span class="replay-counter" id="replayCounter"></span>
+    <button id="replayNextBtn" title="Sonraki hamle">▶</button>
+    <button id="replayLastBtn" title="Sona git">⏭</button>
+    <button class="primary" id="replayContinueBtn">Buradan Serbest Devam Et</button>
+  </div>
+
+  <div class="panel" style="margin-bottom:2px;">
+    <div class="card-row top" id="topCards"></div>
+  </div>
+
+  <div class="board-area">
+    <div class="eval-bar-wrap">
+      <div class="eval-bar" id="evalBar">
+        <div class="eval-bar-fill" id="evalBarFill"></div>
+        <div class="eval-bar-mid"></div>
+      </div>
+      <div class="eval-readout" id="evalReadout">0.0</div>
+    </div>
+
+    <div class="board-wrapper" id="boardWrapper">
+      <div class="board" id="board"></div>
+      <canvas id="slashCanvas"></canvas>
+      <div class="fx-layer" id="fxLayer"></div>
+    </div>
+
+    <div class="side-info">
+      <div class="box neutral-wrap">
+        <div class="label">ORTAK KART</div>
+        <div id="neutralCard"></div>
+      </div>
+      <div class="box" id="engineBox">
+        <b>Motor</b>
+        <div id="engineStatus" class="engine-status">Hazırlanıyor…</div>
+        <div id="bestLine" class="best-line"></div>
+      </div>
+      <div class="box log" id="logBox"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:14px;">
+    <div class="card-row bottom" id="bottomCards"></div>
+  </div>
+
+</div>
+
+<!-- ================= SAVED GAMES OVERLAY ================= -->
+<div class="overlay" id="savedGamesOverlay">
+  <div class="overlay-card wide">
+    <div class="cards-overlay-head">
+      <div>
+        <h2>Kayıtlı Oyunlar</h2>
+        <p class="cards-overlay-sub">Bir maç bitirdiğinde "Maçı İncele" ile buraya kaydedilir. Sadece bu tarayıcıda, bu bilgisayarda saklanır.</p>
+      </div>
+      <button id="closeSavedGamesBtn" aria-label="Kapat">✕</button>
+    </div>
+    <div id="savedGamesList" class="saved-games-list"></div>
+    <button class="link-btn" id="clearSavedGamesBtn">Tüm kayıtlı oyunları sil</button>
+  </div>
+</div>
+
+<!-- ================= POSITION SETUP OVERLAY ================= -->
+<div class="overlay" id="setupOverlay">
+  <div class="overlay-card wide">
+    <div class="cards-overlay-head">
+      <div>
+        <h2>Pozisyon Kur</h2>
+        <p class="cards-overlay-sub">Bir araç seçip tahtaya tıklayarak taşları yerleştirin, kartları ve sırayı belirleyin.</p>
+      </div>
+      <button id="closeSetupBtn" aria-label="Kapat">✕</button>
+    </div>
+
+    <div class="setup-layout">
+      <div class="setup-board-col">
+        <div class="board" id="editorBoard"></div>
+        <div class="setup-palette" id="setupPalette">
+          <button class="palette-tool active" data-tool="erase">🧹 Boş</button>
+          <button class="palette-tool" data-tool="p1-pawn">● 1. Oyuncu Piyon</button>
+          <button class="palette-tool" data-tool="p1-master">★ 1. Oyuncu Sensei</button>
+          <button class="palette-tool" data-tool="p2-pawn">● 2. Oyuncu Piyon</button>
+          <button class="palette-tool" data-tool="p2-master">★ 2. Oyuncu Sensei</button>
+        </div>
+        <div class="setup-board-actions">
+          <button id="setupResetBoardBtn">Başlangıç Dizilimi</button>
+          <button id="setupClearBoardBtn">Board'u Temizle</button>
+        </div>
+      </div>
+
+      <div class="setup-controls-col">
+        <div class="setup-field">
+          <label for="setupTurn">Sıradaki Oyuncu</label>
+          <select id="setupTurn">
+            <option value="1">1. Oyuncu</option>
+            <option value="-1">2. Oyuncu</option>
+          </select>
+        </div>
+        <div class="setup-field">
+          <label for="setupP1Card0">1. Oyuncu — Kart 1</label>
+          <select id="setupP1Card0"></select>
+        </div>
+        <div class="setup-field">
+          <label for="setupP1Card1">1. Oyuncu — Kart 2</label>
+          <select id="setupP1Card1"></select>
+        </div>
+        <div class="setup-field">
+          <label for="setupP2Card0">2. Oyuncu — Kart 1</label>
+          <select id="setupP2Card0"></select>
+        </div>
+        <div class="setup-field">
+          <label for="setupP2Card1">2. Oyuncu — Kart 2</label>
+          <select id="setupP2Card1"></select>
+        </div>
+        <div class="setup-field">
+          <label for="setupNeutralCard">Ortak Kart</label>
+          <select id="setupNeutralCard"></select>
+        </div>
+        <p class="error-msg" id="setupError"></p>
+        <button class="primary big" id="applySetupBtn">Bu Pozisyonu Analiz Et</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="gameLogic.js"></script>
+<script src="shaders.js"></script>
+<script src="effects.js"></script>
+<script src="gameHistory.js"></script>
+<script src="analysis.js"></script>
+</body>
+</html>

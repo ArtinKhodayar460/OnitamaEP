@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Onitama Online</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bgShader"></canvas>
+
+<div class="wrap" id="app">
+
+  <header>
+    <div class="kanji">鬼 玉</div>
+    <h1>Onitama <span>Online</span></h1>
+    <p id="tagline">Efsanevi hamle kartları savaşı — bir arkadaşınla çevrimiçi ya da yapay zekaya karşı.</p>
+  </header>
+
+  <!-- ================= MAIN MENU ================= -->
+  <section class="screen" id="screen-menu">
+    <div class="menu-grid">
+      <button class="menu-card" id="btnPlayOnline">
+        <span class="menu-card-icon">⚔️</span>
+        <span class="menu-card-title">Çevrimiçi Oyna</span>
+        <span class="menu-card-sub">Bir oda kur, kodu arkadaşına gönder, gerçek zamanlı oyna.</span>
+      </button>
+      <button class="menu-card" id="btnPlayAI">
+        <span class="menu-card-icon">🤖</span>
+        <span class="menu-card-title">Yapay Zekâya Karşı</span>
+        <span class="menu-card-sub">Çevrimdışı, tek oyunculu antrenman modu.</span>
+      </button>
+    </div>
+    <button class="link-btn" id="btnShowCards">Tüm kartları göster</button>
+    <a class="link-btn" href="analysis.html">🔬 Analiz Tahtası (Motor + Değerlendirme Çubuğu)</a>
+  </section>
+
+  <!-- ================= ONLINE LOBBY ================= -->
+  <section class="screen hidden" id="screen-lobby">
+    <div class="panel lobby-panel">
+      <label class="field-label" for="nameInput">Adın</label>
+      <input class="text-input" id="nameInput" maxlength="24" placeholder="Samuray">
+
+      <div class="lobby-actions">
+        <div class="lobby-col">
+          <button class="primary big" id="btnCreateRoom">Oda Kur</button>
+          <p class="hint">Bir oda kodu üretilir, arkadaşına gönder.</p>
+        </div>
+        <div class="lobby-divider">veya</div>
+        <div class="lobby-col">
+          <input class="text-input code-input" id="joinCodeInput" maxlength="4" placeholder="KOD" autocomplete="off" autocapitalize="characters">
+          <button class="primary big" id="btnJoinRoom">Odaya Katıl</button>
+        </div>
+      </div>
+      <p class="error-msg" id="lobbyError"></p>
+    </div>
+    <button class="link-btn" id="btnBackFromLobby">← Menüye dön</button>
+  </section>
+
+  <!-- ================= WAITING FOR OPPONENT ================= -->
+  <section class="screen hidden" id="screen-waiting">
+    <div class="panel waiting-panel">
+      <div class="spinner"></div>
+      <p class="waiting-label">Rakip bekleniyor…</p>
+      <div class="room-code-display" id="roomCodeDisplay">----</div>
+      <button class="ghost small" id="btnCopyCode">Kodu Kopyala</button>
+      <p class="hint">Bu kodu arkadaşına gönder, "Odaya Katıl" ile girsin.</p>
+    </div>
+    <button class="link-btn" id="btnCancelWaiting">← İptal et</button>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section class="screen hidden" id="screen-game">
+
+    <div class="status panel">
+      <div>
+        <span class="status-msg" id="statusMsg"></span>
+        <div class="conn-badge" id="connBadge"></div>
+      </div>
+      <div class="turn-timer" id="turnTimer" style="display:none;"></div>
+      <div class="controls">
+        <select id="difficulty" title="Zorluk / ipucu gücü">
+          <option value="2">Kolay</option>
+          <option value="3" selected>Orta</option>
+          <option value="4">Zor</option>
+        </select>
+        <button id="suggestBtn">Hamle Öner</button>
+        <button id="soundBtn" title="Sesi aç/kapat">🔊</button>
+        <button id="allCardsBtn">Kartlar</button>
+        <button class="primary" id="menuBtn">Menü</button>
+      </div>
+    </div>
+    <div class="turn-detail" id="turnDetail"></div>
+
+    <div class="panel" style="margin-bottom:2px;">
+      <div class="card-row top" id="oppCards"></div>
+    </div>
+
+    <div class="board-area">
+      <div class="board-wrapper" id="boardWrapper">
+        <div class="board" id="board"></div>
+        <canvas id="slashCanvas"></canvas>
+        <div class="fx-layer" id="fxLayer"></div>
+      </div>
+
+      <div class="side-info">
+        <div class="box neutral-wrap">
+          <div class="label">ORTAK KART</div>
+          <div id="neutralCard"></div>
+        </div>
+        <div class="box">
+          <b>Nasıl oynanır</b>
+          Bir kart seçin, sonra taşınızı, sonra hedef kareyi tıklayın.
+        </div>
+        <div class="box" id="playersBox">
+          <b>Oyuncular &amp; semboller</b>
+          <div class="legend-row"><span class="legend-swatch" style="background:var(--p1-piece);border:1px solid var(--p1-edge);"></span><span id="p1NameLabel">Oyuncu 1</span></div>
+          <div class="legend-row"><span class="legend-swatch" style="background:var(--p2-piece);"></span><span id="p2NameLabel">Oyuncu 2</span></div>
+          <div class="legend-row"><span class="legend-swatch" style="background:var(--gold);"></span>sensei (★)</div>
+          <div class="legend-row"><span class="legend-swatch" style="background:var(--temple-blue);"></span>sizin dojonuz</div>
+          <div class="legend-row"><span class="legend-swatch" style="background:var(--temple-red);"></span>rakip dojosu</div>
+        </div>
+        <div class="box log" id="logBox"></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px;">
+      <div class="card-row bottom" id="myCards"></div>
+    </div>
+
+    <div class="suggest-box" id="suggestBox" style="display:none;">
+      <span id="suggestText"></span>
+    </div>
+  </section>
+
+</div>
+
+<!-- ================= GAME OVER OVERLAY ================= -->
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <h2 id="overlayTitle">Oyun Bitti</h2>
+    <p id="overlayText"></p>
+    <div class="overlay-actions">
+      <button class="primary" id="rematchBtn">Yeniden Oyna</button>
+      <button class="ghost" id="reviewBtn">📊 Maçı İncele</button>
+      <button class="ghost" id="overlayMenuBtn">Menüye Dön</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= OPPONENT LEFT OVERLAY ================= -->
+<div class="overlay" id="opponentLeftOverlay">
+  <div class="overlay-card">
+    <h2>Rakip Ayrıldı</h2>
+    <p>Bağlantı kesildi ya da rakibin odadan çıktı.</p>
+    <div class="overlay-actions">
+      <button class="primary" id="opponentLeftMenuBtn">Menüye Dön</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ALL CARDS OVERLAY ================= -->
+<div class="overlay" id="cardsOverlay">
+  <div class="overlay-card wide">
+    <div class="cards-overlay-head">
+      <div>
+        <h2>Tüm Kartlar</h2>
+        <p class="cards-overlay-sub">Kartın ham hareket deseni üst taraf (1. oyuncu) bakış açısıyla gösterilir. Oyun sırasında yön, kartı elinde tutan tarafa göre otomatik çevrilir.</p>
+      </div>
+      <button id="closeCardsBtn" aria-label="Kapat">✕</button>
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+</div>
+
+<script src="gameLogic.js"></script>
+<script src="network.js"></script>
+<script src="shaders.js"></script>
+<script src="effects.js"></script>
+<script src="gameHistory.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
